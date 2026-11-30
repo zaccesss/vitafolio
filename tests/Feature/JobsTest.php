@@ -97,6 +97,58 @@ class JobsTest extends TestCase
         $this->assertSame(50, JobListing::where('source', 'adzuna')->count());
     }
 
+    public function test_a_listing_sent_again_unchanged_is_not_written_again(): void
+    {
+        config(['services.adzuna.app_id' => 'id', 'services.adzuna.app_key' => 'key']);
+        $ad = fn (string $title) => ['id' => 'u1', 'title' => $title, 'company' => ['display_name' => 'Firm'], 'location' => ['display_name' => 'Leeds'],
+            'redirect_url' => 'https://www.adzuna.co.uk/jobs/land/ad/u1', 'created' => now()->subDay()->toIso8601String()];
+        Http::fake(['api.adzuna.com/*' => Http::sequence()->push(['results' => [$ad('Graduate Planner')]])->whenEmpty(Http::response(['results' => [$ad('Graduate Planner')]]))]);
+        $this->artisan('vitafolio:fetch-jobs')->assertSuccessful();
+        $stored = JobListing::where('title', 'Graduate Planner')->firstOrFail();
+        $this->assertNotNull($stored->content_hash);
+        $this->travel(2)->days();
+
+        DB::enableQueryLog();
+        $this->artisan('vitafolio:fetch-jobs')->assertSuccessful();
+
+        // the same advert again costs reads only: no insert or update reaches the table
+        $writes = array_filter(DB::getQueryLog(), fn ($q) => preg_match('/^\s*(insert|update)/i', $q['query']) && str_contains($q['query'], 'job_listings'));
+        $this->assertSame([], array_values($writes));
+        $this->assertTrue($stored->updated_at->equalTo(JobListing::whereKey($stored->id)->value('updated_at')));
+    }
+
+    public function test_a_listing_that_changed_is_written_again(): void
+    {
+        config(['services.adzuna.app_id' => 'id', 'services.adzuna.app_key' => 'key']);
+        $ad = fn (string $location) => ['id' => 'v1', 'title' => 'Graduate Designer', 'company' => ['display_name' => 'Firm'], 'location' => ['display_name' => $location],
+            'salary_min' => 25000, 'redirect_url' => 'https://www.adzuna.co.uk/jobs/land/ad/v1', 'created' => now()->subDay()->toIso8601String()];
+        $results = ['results' => [$ad('Leeds')]];
+        Http::fake(['api.adzuna.com/*' => function () use (&$results) {
+            return Http::response($results);
+        }]);
+        $this->artisan('vitafolio:fetch-jobs')->assertSuccessful();
+        $before = JobListing::where('title', 'Graduate Designer')->value('content_hash');
+
+        $results = ['results' => [$ad('York')]];
+        $this->artisan('vitafolio:fetch-jobs')->assertSuccessful();
+
+        $this->assertSame('Leeds; York', JobListing::where('title', 'Graduate Designer')->value('location'));
+        $this->assertNotSame($before, JobListing::where('title', 'Graduate Designer')->value('content_hash'));
+    }
+
+    public function test_the_jobs_page_takes_its_total_from_the_cached_counts(): void
+    {
+        JobListing::factory()->count(3)->create(['kind' => 'graduate']);
+        $this->get(route('jobs'))->assertOk();
+
+        DB::enableQueryLog();
+        $this->get(route('jobs', ['kind' => 'graduate']))->assertOk()->assertSee('Graduate');
+
+        // the cached tab counts give the page total, so no count of the table runs on a repeat visit
+        $counts = array_filter(DB::getQueryLog(), fn ($q) => str_contains($q['query'], 'count(*)') && str_contains($q['query'], 'job_listings'));
+        $this->assertSame([], array_values($counts));
+    }
+
     public function test_a_refused_adzuna_search_is_retried_and_a_single_failure_raises_no_alert(): void
     {
         config(['services.adzuna.app_id' => 'id', 'services.adzuna.app_key' => 'key']);
