@@ -76,6 +76,9 @@ class JobFetcher
     /** stored board listings' locations by source and key, read once per fetch */
     private array $known = [];
 
+    /** stored board listings' content fingerprints by source and key, read once per fetch */
+    private array $hashes = [];
+
     /** roles the employer lists itself, by title and cleaned employer name */
     private array $employerRoles = [];
 
@@ -88,8 +91,9 @@ class JobFetcher
      */
     private function loadKnown(): void
     {
-        $this->known = JobListing::whereIn('source', ['adzuna', 'reed'])->get(['source', 'external_id', 'location'])
-            ->mapWithKeys(fn ($l) => ["{$l->source}|{$l->external_id}" => $l->location])->all();
+        $stored = JobListing::whereIn('source', ['adzuna', 'reed'])->get(['source', 'external_id', 'location', 'content_hash']);
+        $this->known = $stored->mapWithKeys(fn ($l) => ["{$l->source}|{$l->external_id}" => $l->location])->all();
+        $this->hashes = $stored->mapWithKeys(fn ($l) => ["{$l->source}|{$l->external_id}" => $l->content_hash])->all();
         $this->employerRoles = JobListing::where('source', 'employer')->get(['title', 'company'])
             ->mapWithKeys(fn ($l) => [mb_strtolower(trim($l->title)).'|'.self::employerKey((string) $l->company) => true])->all();
         $this->buffer = [];
@@ -119,21 +123,29 @@ class JobFetcher
         $this->buffer[$key] = ['source' => $source] + $row;
     }
 
-    /** saves the buffered listings in batches, inserting new ones and refreshing known ones */
+    /**
+     * Saves the buffered listings in batches, inserting new ones and refreshing changed ones. A known
+     * listing the boards sent again unchanged is skipped. One without a posting date is still written,
+     * because the nightly tidy-up ages those out by when they were last updated.
+     */
     private function flush(): void
     {
         $now = now();
         $columns = ['source', 'external_id', 'kind', 'sector', 'title', 'company', 'location', 'salary_min', 'salary_max',
             'description', 'url', 'posted_at', 'closes_at'];
-        $rows = array_map(function (array $row) use ($columns, $now) {
+        $rows = [];
+        foreach ($this->buffer as $key => $row) {
             $out = [];
             foreach ($columns as $c) {
                 $value = $row[$c] ?? null;
                 $out[$c] = $value instanceof \DateTimeInterface ? Carbon::instance($value)->toDateTimeString() : $value;
             }
-
-            return $out + ['created_at' => $now, 'updated_at' => $now];
-        }, array_values($this->buffer));
+            $out['content_hash'] = md5((string) json_encode($out));
+            if ($out['posted_at'] !== null && ($this->hashes[$key] ?? null) === $out['content_hash']) {
+                continue;
+            }
+            $rows[] = $out + ['created_at' => $now, 'updated_at' => $now];
+        }
         foreach (array_chunk($rows, 200) as $chunk) {
             JobListing::upsert($chunk, ['source', 'external_id'], array_diff(array_keys($chunk[0]), ['source', 'external_id', 'created_at']));
         }

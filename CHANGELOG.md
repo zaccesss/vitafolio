@@ -4,6 +4,11 @@ All notable changes are recorded here. The format follows Keep a Changelog with 
 
 ## Unreleased
 
+### Fixed
+
+- The site spends far less of its monthly database allowance. The nightly job fetch skips a listing the boards sent again unchanged instead of rewriting every row. The Jobs page takes its page total from the cached tab counts instead of counting the table on every visit.
+- When the database's allowance is used up or it cannot be reached, every page shows the "Back shortly" page instead of a server error. The outage is reported once every ten minutes instead of once per visit.
+
 ## 0.3.1 - 2026-11-22
 
 ### Changed

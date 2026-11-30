@@ -9,6 +9,8 @@ use App\Http\Middleware\SetLocale;
 use App\Http\Middleware\StatelessForCrawlers;
 use App\Http\Middleware\ThrottleAuthForms;
 use App\Http\Middleware\UseRealClientAddress;
+use App\Support\DatabaseOutage;
+use Illuminate\Cache\RateLimiting\Limit;
 use Illuminate\Foundation\Application;
 use Illuminate\Foundation\Configuration\Exceptions;
 use Illuminate\Foundation\Configuration\Middleware;
@@ -54,4 +56,17 @@ return Application::configure(basePath: dirname(__DIR__))
         $exceptions->shouldRenderJsonWhen(
             fn (Request $request) => $request->is('api/*') || $request->expectsJson(),
         );
+        // an unreachable or exhausted database shows the maintenance page rather than a server error,
+        // and is reported once every ten minutes instead of once per visit
+        $exceptions->throttle(fn (Throwable $e) => DatabaseOutage::is($e) ? Limit::perMinutes(10, 1)->by('database-outage') : null);
+        $exceptions->render(function (Throwable $e, Request $request) {
+            if (! DatabaseOutage::is($e)) {
+                return null;
+            }
+            $headers = ['Retry-After' => '300', 'Cache-Control' => 'no-store'];
+
+            return $request->is('api/*') || $request->expectsJson()
+                ? response()->json(['message' => 'Service unavailable'], 503, $headers)
+                : response()->view('errors.503', [], 503, $headers);
+        });
     })->create();

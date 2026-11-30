@@ -39,7 +39,8 @@ class JobController extends Controller
             ->selectRaw('substr(description, 1, 400) as description')
             ->when($kind !== '', fn ($query) => $query->where('kind', $kind))
             ->orderByDesc('posted_at')->orderByDesc('id')
-            ->paginate(20)->withQueryString();
+            // the total comes from the cached tab counts, so a visit no longer counts the whole table again
+            ->paginate(20, total: $kind !== '' ? (int) $counts->get($kind, 0) : (int) $counts->sum())->withQueryString();
 
         // which listings on this page the person has already saved, so the button says so
         $saved = $request->user()
