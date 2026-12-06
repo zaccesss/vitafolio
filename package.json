@@ -11,7 +11,7 @@
         "@tailwindcss/typography": "^0.5.20",
         "@tailwindcss/vite": "^4.3.5",
         "@vitejs/plugin-vue": "^6.0.11",
-        "concurrently": "^10.0.7",
+        "concurrently": "^10.1.0",
         "laravel-vite-plugin": "^3.2",
         "tailwindcss": "^4.3.5",
         "vite": "^8.4.0"
