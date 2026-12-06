@@ -556,7 +556,7 @@ release. Host them anywhere that serves static files with CORS allowed, such as 
 | Admins | `php artisan vitafolio:make-admin <email>`, with `--revoke` to remove the role |
 | Brand images | Edit the SVGs in `resources/brand`, then run `scripts/brand-assets.sh` |
 | Demo clips and screenshots | After an interface change, run `scripts/demo/record.sh` and then `scripts/demo/build-assets.sh`, as the [kit's guide](../scripts/demo/README.md) explains |
-| Dependencies | Dependabot checks Composer, npm, the Docker images and GitHub Actions every Sunday at 18:00 UK time. Docker and GitHub Actions updates each arrive as one grouped pull request |
+| Dependencies | Dependabot checks Composer, npm, the Docker images and GitHub Actions on the first day of each month at 18:00 UK time. Docker and GitHub Actions updates each arrive as one grouped pull request |
 
 ## Incident response
 
