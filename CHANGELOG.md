@@ -4,6 +4,12 @@ All notable changes are recorded here. The format follows Keep a Changelog with 
 
 ## Unreleased
 
+## 0.3.2 - 2026-12-06
+
+### Security
+
+- `dompurify` moved to 3.5.1 and `ws` to 8.23.1, past their published advisories.
+
 ### Fixed
 
 - The site spends far less of its monthly database allowance. The nightly job fetch skips a listing the boards sent again unchanged instead of rewriting every row. The Jobs page takes its page total from the cached tab counts instead of counting the table on every visit.
