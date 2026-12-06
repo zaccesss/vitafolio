@@ -33,7 +33,7 @@
         "@fontsource-variable/source-serif-4": "^5.3.1",
         "@laravel/passkeys": "^0.4.1",
         "gsap": "^3.15.1",
-        "mermaid": "^12.3.0",
+        "mermaid": "^12.4.1",
         "sortablejs": "^1.15.7",
         "texlyre-busytex": "^1.4.1",
         "vue": "^3.5.46"
