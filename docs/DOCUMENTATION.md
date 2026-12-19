@@ -334,7 +334,7 @@ editor for anyone who finds it easier with a screen reader.
 | Spam | Cloudflare Turnstile on sign-up, contact, report and endorsement forms, a hidden honeypot field and rate limits |
 | Rate limits | Keyed on the visitor's real address, taken from `CF-Connecting-IP`. Failing that, the last `X-Forwarded-For` entry is used, since a visitor can write the earlier ones |
 | PHP | Shell functions and opening URLs as files are switched off in `docker/php.ini`. Word files and images are size-checked before they are expanded |
-| Database | TLS by default in the production image. `/up/db` asks the database at most once every 15 seconds |
+| Database | TLS by default in the production image. `/up/db` asks the database at most once every 15 seconds. Opening a connection gives up after `DB_CONNECT_TIMEOUT` seconds |
 | Container | Runs as an unprivileged user. CI scans the image, the PHP packages and the npm packages for known vulnerabilities on every pull request |
 | Sessions and devices | Remember-me cookies last 30 days. A password reset signs every device out; a password change signs every other device out. Settings lists every signed-in device and can end any one. A sign-in from a browser the account has not used is emailed, recognised through the encrypted `known_device` cookie. A remember-me cookie restoring a session is logged but not emailed. A new account gets no notice for its first sign-in |
 
@@ -455,6 +455,7 @@ Copy `.env.example` to `.env`. Laravel's own settings are documented there; thes
 | `MAIL_REPLY_TO_ADDRESS` | Where replies to automated emails go; leave blank to reply to the sender |
 | `SITE_SOURCE_URL` | The public source code, used by the security policy, the contact page's issue link and the documentation page |
 | `MYSQL_ATTR_SSL_CA` | Path to the database's CA certificate when the host requires TLS |
+| `DB_CONNECT_TIMEOUT` | Seconds to wait for the database connection to open, 5 by default. A stalled connection then fails quickly instead of holding the request |
 | `RESEND_API_KEY` | Mail delivery when `MAIL_MAILER=resend` |
 | `TURNSTILE_SITE_KEY`, `TURNSTILE_SECRET` | Spam protection on forms |
 | `CF_BEACON_TOKEN` | Cloudflare Web Analytics |

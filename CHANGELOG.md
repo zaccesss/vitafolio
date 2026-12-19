@@ -4,6 +4,19 @@ All notable changes are recorded here. The format follows Keep a Changelog with 
 
 ## Unreleased
 
+### Security
+
+- PHP packages moved past their published advisories: the Laravel framework to 13.48.0, Guzzle to 8.8.1, the Symfony components to 8.2.2, plus the PDF, passkey and certificate libraries.
+- The FrankenPHP base image moved to 1.14.2, which carries the fixes for the Go library it is built with.
+
+### Changed
+
+- Security updates for PHP and npm packages now arrive as one pull request per ecosystem. Apart, each one failed the audit on the packages the others fixed.
+
+### Fixed
+
+- A stalled database connection no longer leaves a request hanging. Opening the connection now gives up after 5 seconds (`DB_CONNECT_TIMEOUT`), so `/up/db` answers "down" quickly instead of timing out. The limit adds no database requests.
+
 ## 0.3.2 - 2026-12-06
 
 ### Security
