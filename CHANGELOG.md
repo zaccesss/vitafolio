@@ -4,6 +4,10 @@ All notable changes are recorded here. The format follows Keep a Changelog with 
 
 ## Unreleased
 
+### Fixed
+
+- A stalled database connection no longer leaves a request hanging. Opening the connection now gives up after 5 seconds (`DB_CONNECT_TIMEOUT`), so `/up/db` answers "down" quickly instead of timing out. The limit adds no database requests.
+
 ## 0.3.2 - 2026-12-06
 
 ### Security

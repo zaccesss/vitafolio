@@ -59,8 +59,12 @@ return [
             'prefix_indexes' => true,
             'strict' => true,
             'engine' => null,
+            // without a limit a stalled connection holds the request open until the caller gives up,
+            // so a monitor sees a timeout instead of a clear "down". the limit covers opening the
+            // connection only and adds no queries
             'options' => extension_loaded('pdo_mysql') ? array_filter([
                 Mysql::ATTR_SSL_CA => env('MYSQL_ATTR_SSL_CA'),
+                PDO::ATTR_TIMEOUT => max(1, (int) env('DB_CONNECT_TIMEOUT', 5)),
             ]) : [],
         ],
 

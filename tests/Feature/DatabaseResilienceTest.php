@@ -152,4 +152,14 @@ class DatabaseResilienceTest extends TestCase
         $this->assertDatabaseHas('job_clicks', ['job_listing_id' => $job->id, 'clicks' => 1]);
         $this->get('/jobs/not-a-number/apply')->assertNotFound();
     }
+
+    public function test_a_stalled_database_connection_gives_up_after_a_few_seconds(): void
+    {
+        if (! extension_loaded('pdo_mysql')) {
+            $this->markTestSkipped('the limit is only set when the mysql driver is installed');
+        }
+
+        // a monitor waits about 30 seconds, so the limit has to end well inside that
+        $this->assertSame(5, config('database.connections.mysql.options')[\PDO::ATTR_TIMEOUT] ?? null);
+    }
 }
