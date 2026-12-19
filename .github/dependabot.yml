@@ -15,6 +15,11 @@ updates:
     groups:
       laravel:
         patterns: ["laravel/*"]
+      # one pull request for every package with a published advisory. apart, each one still fails
+      # the audit on the packages the others fix, so none of them can pass
+      security:
+        applies-to: security-updates
+        patterns: ["*"]
 
   - package-ecosystem: "npm"
     directories: ["/", "/scripts/demo"]
@@ -32,6 +37,9 @@ updates:
         patterns: ["@codemirror/*"]
       fonts:
         patterns: ["@fontsource-variable/*"]
+      security:
+        applies-to: security-updates
+        patterns: ["*"]
 
   - package-ecosystem: "docker"
     directory: "/"
