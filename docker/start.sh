@@ -18,7 +18,8 @@ marker=storage/framework/database-unreachable
 if php artisan vitafolio:db-check --timeout=5; then
     rm -f "$marker"
     php artisan up
-    php artisan migrate --force
+    # a schema change can take longer than a page should wait for the database, so it keeps a longer limit
+    php -d mysqlnd.net_read_timeout=300 artisan migrate --force
 else
     echo "WARNING: the database cannot be reached, so the site starts in maintenance mode. /cron brings it back once the database answers." >&2
     php artisan down --render=errors::503 --retry=60
