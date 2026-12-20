@@ -131,4 +131,18 @@ class HardeningTest extends TestCase
         $this->assertDoesNotMatchRegularExpression('/^disable_functions\s*=.*\bproc_open\b/m', $settings);
         $this->assertMatchesRegularExpression('/^allow_url_fopen\s*=\s*Off/m', $settings);
     }
+
+    public function test_a_database_that_stops_replying_does_not_hold_a_request_open(): void
+    {
+        $settings = (string) file_get_contents(base_path('docker/php.ini'));
+
+        // a monitor waits about 30 seconds, so the wait for a reply has to end well inside that
+        $this->assertSame(1, preg_match('/^mysqlnd\.net_read_timeout\s*=\s*(\d+)\s*$/m', $settings, $found));
+        $this->assertGreaterThan(0, (int) $found[1]);
+        $this->assertLessThanOrEqual(20, (int) $found[1]);
+
+        // a migration may run longer than a page should wait, so start-up gives it a limit of its own
+        $start = (string) file_get_contents(base_path('docker/start.sh'));
+        $this->assertMatchesRegularExpression('/php -d mysqlnd\.net_read_timeout=\d+ artisan migrate --force/', $start);
+    }
 }

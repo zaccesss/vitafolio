@@ -334,7 +334,7 @@ editor for anyone who finds it easier with a screen reader.
 | Spam | Cloudflare Turnstile on sign-up, contact, report and endorsement forms, a hidden honeypot field and rate limits |
 | Rate limits | Keyed on the visitor's real address, taken from `CF-Connecting-IP`. Failing that, the last `X-Forwarded-For` entry is used, since a visitor can write the earlier ones |
 | PHP | Shell functions and opening URLs as files are switched off in `docker/php.ini`. Word files and images are size-checked before they are expanded |
-| Database | TLS by default in the production image. `/up/db` asks the database at most once every 15 seconds. Opening a connection gives up after `DB_CONNECT_TIMEOUT` seconds |
+| Database | TLS by default in the production image. `/up/db` asks the database at most once every 15 seconds. Opening a connection gives up after `DB_CONNECT_TIMEOUT` seconds. Waiting for a reply gives up after 15 seconds (`mysqlnd.net_read_timeout` in `docker/php.ini`), so a database that goes quiet answers "down" instead of holding the request. Migrations at start-up wait up to 300 seconds |
 | Container | Runs as an unprivileged user. CI scans the image, the PHP packages and the npm packages for known vulnerabilities on every pull request |
 | Sessions and devices | Remember-me cookies last 30 days. A password reset signs every device out; a password change signs every other device out. Settings lists every signed-in device and can end any one. A sign-in from a browser the account has not used is emailed, recognised through the encrypted `known_device` cookie. A remember-me cookie restoring a session is logged but not emailed. A new account gets no notice for its first sign-in |
 
