@@ -16,7 +16,7 @@ All notable changes are recorded here. The format follows Keep a Changelog with 
 ### Fixed
 
 - A stalled database connection no longer leaves a request hanging. Opening the connection now gives up after 5 seconds (`DB_CONNECT_TIMEOUT`), so `/up/db` answers "down" quickly instead of timing out. The limit adds no database requests.
-- A database that accepts a connection and then stops replying no longer holds a request open. Waiting for a reply now gives up after 15 seconds (`mysqlnd.net_read_timeout` in `docker/php.ini`). The connection limit above only covered opening the connection, so `/up/db` still timed out on 20 December. Migrations at start-up keep a limit of 300 seconds.
+- A database that accepts a connection and then stops replying no longer holds a request open. Waiting for a reply now gives up after 15 seconds (`mysqlnd.net_read_timeout` in `docker/php.ini`). The connection limit above only covered opening the connection. Migrations at start-up keep a limit of 300 seconds. This is a safeguard: the `/up/db` timeouts seen up to 20 December came from the host, which was not passing requests to the app for a few minutes at a time.
 - The test suite no longer runs out of memory on a default PHP install. `phpunit.xml` now sets `memory_limit` to 512M for test runs, since the Word file checks need more than PHP's default 128M once the whole suite shares one process.
 
 ## 0.3.2 - 2026-12-06
