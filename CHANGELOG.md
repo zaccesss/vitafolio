@@ -8,6 +8,7 @@ All notable changes are recorded here. The format follows Keep a Changelog with 
 
 - PHP packages moved past their published advisories: the Laravel framework to 13.48.0, Guzzle to 8.8.1, the Symfony components to 8.2.2, plus the PDF, passkey and certificate libraries.
 - The FrankenPHP base image moved to 1.14.2, which carries the fixes for the Go library it is built with.
+- `phpseclib` moved to 4.0.5, past the three advisories published on 21 December.
 
 ### Changed
 
