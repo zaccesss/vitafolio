@@ -6,6 +6,7 @@ All notable changes are recorded here. The format follows Keep a Changelog with 
 
 ### Security
 
+- `spomky-labs/pki-framework` moved to 1.7.0, past its published advisory.
 - PHP packages moved past their published advisories: the Laravel framework to 13.48.0, Guzzle to 8.8.1, the Symfony components to 8.2.2, plus the PDF, passkey and certificate libraries.
 - The FrankenPHP base image moved to 1.14.2, which carries the fixes for the Go library it is built with.
 - `phpseclib` moved to 4.0.5, past the three advisories published on 21 December.
@@ -17,6 +18,7 @@ All notable changes are recorded here. The format follows Keep a Changelog with 
 
 ### Fixed
 
+- An address or a form that sends a list where one value belongs (`?token[]=x`) no longer ends in a server error. The support tickets, job search, CV editors, sign-in, sign-up and password reset now treat it as a missing value. No ticket could be read this way: the request failed before anything was shown.
 - A stalled database connection no longer leaves a request hanging. Opening the connection now gives up after 5 seconds (`DB_CONNECT_TIMEOUT`), so `/up/db` answers "down" quickly instead of timing out. The limit adds no database requests.
 - A database that accepts a connection and then stops replying no longer holds a request open. Waiting for a reply now gives up after 15 seconds (`mysqlnd.net_read_timeout` in `docker/php.ini`). The connection limit above only covered opening the connection. Migrations at start-up keep a limit of 300 seconds. This is a safeguard: the `/up/db` timeouts seen up to 20 December came from the host, which was not passing requests to the app for a few minutes at a time.
 - The test suite no longer runs out of memory on a default PHP install. `phpunit.xml` now sets `memory_limit` to 512M for test runs, since the Word file checks need more than PHP's default 128M once the whole suite shares one process.

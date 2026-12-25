@@ -15,7 +15,9 @@
     // repeated forms on one page pass their own id so labels never point at the wrong field
     $id = $fieldId ?? 'f-'.str_replace(['[', ']', '.'], '-', $name);
     $error = $errors->getBag($errorBag)->first($name);
-    $current = old($name, $value);
+    // a form sent with a list in place of one value comes back here. the list is not shown again
+    $sent = old($name, $value);
+    $current = is_array($sent) ? null : $sent;
     $describedBy = trim(($hint ? $id.'-hint ' : '').($error ? $id.'-error ' : '').($counter ? $id.'-count' : ''));
 @endphp
 <div {{ $attributes->only('class')->merge(['class' => 'field']) }} @if($counter) x-data="counter" @endif>
