@@ -5,6 +5,7 @@ namespace App\Http\Controllers;
 use App\Models\Cv;
 use App\Models\CvDocument;
 use App\Support\DocumentStore;
+use App\Support\Input;
 use App\Support\Latex;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -19,7 +20,7 @@ class LatexController extends Controller
     {
         Gate::authorize('manage', $cv);
         $cv->load(['user', 'tags', 'projects']);
-        $template = (string) $request->query('template', 'classic');
+        $template = Input::text($request->query('template', 'classic'));
 
         // starter documents for every template, so switching template never needs a round trip
         $starters = collect(Latex::TEMPLATES)->mapWithKeys(fn ($label, $key) => [$key => Latex::starter($cv, $key)])->all();

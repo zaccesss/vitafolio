@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Models\Cv;
 use App\Support\CvTemplates;
+use App\Support\Input;
 use App\Support\JsonResume;
 use App\Support\LetterTemplates;
 use App\Support\Locales;
@@ -46,11 +47,10 @@ class CvEditorController extends Controller
 
         // a chosen template fills the letter box for this page view only; nothing is saved until the
         // owner presses Save, so their current letter is safe if they change their mind
-        $template = $tab === 'letter' && LetterTemplates::exists($request->query('template'))
-            ? $request->query('template') : null;
+        $asked = Input::text($request->query('template'));
+        $template = $tab === 'letter' && LetterTemplates::exists($asked) ? $asked : null;
         // a sector template fills the details form the same way: shown, never saved until Save content
-        $cvTemplate = $tab === 'details' && CvTemplates::exists($request->query('template'))
-            ? $request->query('template') : null;
+        $cvTemplate = $tab === 'details' && CvTemplates::exists($asked) ? $asked : null;
 
         return view('cv.edit', [
             'cv' => $cv,

@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Models\Application;
 use App\Models\JobListing;
+use App\Support\Input;
 use App\Support\Jobs\Sector;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Cache;
@@ -13,10 +14,12 @@ class JobController extends Controller
 {
     public function index(Request $request): View
     {
-        $kind = array_key_exists((string) $request->query('kind'), JobListing::KINDS) ? (string) $request->query('kind') : '';
-        $sector = array_key_exists((string) $request->query('sector'), Sector::ALL) ? (string) $request->query('sector') : '';
-        $q = trim(mb_substr((string) $request->query('q'), 0, 100));
-        $where = trim(mb_substr((string) $request->query('where'), 0, 100));
+        $kind = Input::text($request->query('kind'));
+        $kind = array_key_exists($kind, JobListing::KINDS) ? $kind : '';
+        $sector = Input::text($request->query('sector'));
+        $sector = array_key_exists($sector, Sector::ALL) ? $sector : '';
+        $q = trim(mb_substr(Input::text($request->query('q')), 0, 100));
+        $where = trim(mb_substr(Input::text($request->query('where')), 0, 100));
 
         // every filter except the kind of role, so each tab can show how many jobs it holds
         $filtered = JobListing::query()->open()

@@ -9,6 +9,7 @@ use App\Models\SupportTicket;
 use App\Models\User;
 use App\Rules\Turnstile;
 use App\Support\Cloudinary;
+use App\Support\Input;
 use App\Support\Locales;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -91,7 +92,7 @@ class SupportTicketController extends Controller
 
     public function show(Request $request, SupportTicket $ticket): View
     {
-        $token = (string) $request->query('token');
+        $token = Input::text($request->query('token'));
         abort_unless($ticket->canBeSeenBy($request->user(), $token), 404);
 
         return view('support.show', [
@@ -103,7 +104,7 @@ class SupportTicketController extends Controller
 
     public function reply(Request $request, SupportTicket $ticket): RedirectResponse
     {
-        $token = (string) $request->input('token');
+        $token = Input::text($request->input('token'));
         $user = $request->user();
         abort_unless($ticket->canBeSeenBy($user, $token), 404);
         abort_if($ticket->status === 'closed', 403);
@@ -137,7 +138,7 @@ class SupportTicketController extends Controller
     public function attachment(Request $request, SupportAttachment $attachment): Response
     {
         $ticket = $attachment->message->ticket;
-        abort_unless($ticket->canBeSeenBy($request->user(), (string) $request->query('token')), 404);
+        abort_unless($ticket->canBeSeenBy($request->user(), Input::text($request->query('token'))), 404);
         $bytes = Cloudinary::fetchFile($attachment->public_id);
         abort_if($bytes === null, 404);
         $type = ['jpg' => 'image/jpeg', 'jpeg' => 'image/jpeg', 'png' => 'image/png', 'webp' => 'image/webp', 'gif' => 'image/gif'][$attachment->extension] ?? 'application/octet-stream';

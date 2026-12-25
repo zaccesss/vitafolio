@@ -7,6 +7,7 @@ use App\Actions\Fortify\ResetUserPassword;
 use App\Actions\Fortify\UpdateUserPassword;
 use App\Actions\Fortify\UpdateUserProfileInformation;
 use App\Models\User;
+use App\Support\Input;
 use Illuminate\Cache\RateLimiting\Limit;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -65,9 +66,9 @@ class FortifyServiceProvider extends ServiceProvider
 
         // suspended accounts are refused at sign-in with the same message as a wrong password
         Fortify::authenticateUsing(function (Request $request) {
-            $user = User::where('email', Str::lower((string) $request->input('email')))->first();
+            $user = User::where('email', Str::lower(Input::text($request->input('email'))))->first();
 
-            return $user && ! $user->isSuspended() && Hash::check((string) $request->input('password'), $user->password)
+            return $user && ! $user->isSuspended() && Hash::check(Input::text($request->input('password')), $user->password)
                 ? $user : null;
         });
 
@@ -85,7 +86,7 @@ class FortifyServiceProvider extends ServiceProvider
         // limits live in the database cache, so clearing cookies or restarting the server
         // does not reset them; the per-ip limit also slows spraying many accounts at once
         RateLimiter::for('login', function (Request $request) {
-            $email = Str::transliterate(Str::lower((string) $request->input(Fortify::username())));
+            $email = Str::transliterate(Str::lower(Input::text($request->input(Fortify::username()))));
 
             return [
                 Limit::perMinute(5)->by($email.'|'.$request->ip()),
