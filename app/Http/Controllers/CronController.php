@@ -2,11 +2,11 @@
 
 namespace App\Http\Controllers;
 
+use App\Support\DatabaseOutage;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Artisan;
 use Illuminate\Support\Facades\Cache;
-use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
 use Throwable;
 
@@ -30,7 +30,8 @@ class CronController extends Controller
         // start script's own maintenance page is lifted, never one put up by hand
         if (is_file(storage_path(self::UNREACHABLE_MARKER))) {
             try {
-                DB::select('select 1');
+                DatabaseOutage::ask();
+                DatabaseOutage::forget();
             } catch (Throwable) {
                 return response()->json(['ok' => false, 'database' => 'unreachable'], 503);
             }

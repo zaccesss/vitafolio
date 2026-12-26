@@ -22,6 +22,9 @@ class LazySessionTest extends TestCase
 
     private function handler(): LazyDatabaseSessionHandler
     {
+        // a returning visitor sends the cookie back. without it the handler knows there is no row to look for
+        $this->app->make('request')->cookies->set((string) config('session.cookie'), 'sent');
+
         return new LazyDatabaseSessionHandler(DB::connection(), 'sessions', 120, $this->app);
     }
 
@@ -167,5 +170,18 @@ class LazySessionTest extends TestCase
     public function test_requests_never_sweep_sessions(): void
     {
         $this->assertSame(0, config('session.lottery')[0]);
+    }
+
+    public function test_a_first_visit_never_looks_up_a_session(): void
+    {
+        $handler = $this->handler();
+        $this->app->make('request')->cookies->remove((string) config('session.cookie'));
+        $queries = 0;
+        DB::listen(function () use (&$queries) {
+            $queries++;
+        });
+
+        $this->assertSame('', $handler->read('abc'));
+        $this->assertSame(0, $queries);
     }
 }

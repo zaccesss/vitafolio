@@ -35,6 +35,11 @@ class LazyDatabaseSessionHandler extends DatabaseSessionHandler
         // the same lookup as the parent's, done once, with the row kept for the comparison in write()
         $this->stored = null;
         $this->tokenUnsent = false;
+        // a visitor with no session cookie was given a new id a moment ago and no row can match it. skipping
+        // the lookup saves a query on every first visit and keeps the plain pages working in an outage
+        if ($this->container?->bound('request') && ! $this->container->make('request')->cookies->has((string) config('session.cookie'))) {
+            return '';
+        }
         $session = (object) $this->getQuery()->find($sessionId);
 
         if ($this->expired($session)) {

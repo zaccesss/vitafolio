@@ -4,6 +4,8 @@ namespace App\Providers;
 
 use App\Listeners\SendSecurityNotice;
 use App\Models\User;
+use App\Support\DatabaseOutage;
+use App\Support\FailFastMySqlConnector;
 use App\Support\LazyDatabaseSessionHandler;
 use Illuminate\Auth\Events\Failed;
 use Illuminate\Auth\Events\Lockout;
@@ -13,6 +15,7 @@ use Illuminate\Auth\Events\PasswordReset;
 use Illuminate\Cache\RateLimiting\Limit;
 use Illuminate\Http\Request;
 use Illuminate\Mail\Events\MessageSending;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Event;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Facades\RateLimiter;
@@ -34,7 +37,7 @@ class AppServiceProvider extends ServiceProvider
 {
     public function register(): void
     {
-        //
+        $this->app->bind('db.connector.mysql', FailFastMySqlConnector::class);
     }
 
     public function boot(): void
@@ -47,6 +50,10 @@ class AppServiceProvider extends ServiceProvider
         ] as $event) {
             Event::listen($event, SendSecurityNotice::class);
         }
+
+        // once the database is known to be out, a query fails at once instead of waiting for no reply.
+        // building the connection object does not open a connection
+        DB::connection()->beforeExecuting(fn () => DatabaseOutage::guard());
 
         // database sessions skip the write when nothing changed, which saves most of their requests
         Session::extend('database', fn ($app) => new LazyDatabaseSessionHandler(
