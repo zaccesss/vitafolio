@@ -4,6 +4,11 @@ All notable changes are recorded here. The format follows Keep a Changelog with 
 
 ## Unreleased
 
+### Added
+
+- A [threat model](docs/threat-model.md) in plain words: what the site protects, who might attack it, every way in and the test that proves each one is closed.
+- A test sends odd input to every public address and checks the answer. A new public address fails until its answer is written down.
+
 ### Security
 
 - `spomky-labs/pki-framework` moved to 1.7.0, past its published advisory.
@@ -18,6 +23,8 @@ All notable changes are recorded here. The format follows Keep a Changelog with 
 
 ### Fixed
 
+- Changing a password, changing an email address and signing other devices out no longer end in a server error when the current password is sent as a list. Nothing could be changed this way: the request failed before the password was compared.
+- A job link with a number too long to be real answers "not found" where it used to end in a server error.
 - An address or a form that sends a list where one value belongs (`?token[]=x`) no longer ends in a server error. The support tickets, job search, CV editors, sign-in, sign-up and password reset now treat it as a missing value. No ticket could be read this way: the request failed before anything was shown.
 - A stalled database connection no longer leaves a request hanging. Opening the connection now gives up after 5 seconds (`DB_CONNECT_TIMEOUT`), so `/up/db` answers "down" quickly instead of timing out. The limit adds no database requests.
 - A database that accepts a connection and then stops replying no longer holds a request open. Waiting for a reply now gives up after 15 seconds (`mysqlnd.net_read_timeout` in `docker/php.ini`). The connection limit above only covered opening the connection. Migrations at start-up keep a limit of 300 seconds. This is a safeguard: the `/up/db` timeouts seen up to 20 December came from the host, which was not passing requests to the app for a few minutes at a time.

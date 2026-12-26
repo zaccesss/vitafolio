@@ -349,6 +349,8 @@ editor for anyone who finds it easier with a screen reader.
 | Endorsements sent or edited | 10 an hour per account, 20 an hour per address |
 | PDF and file downloads | 6 a minute per address |
 
+The [threat model](https://github.com/zaccesss/vitafolio/blob/main/docs/threat-model.md) lists who might attack the site, every way in and the test that proves each one is closed.
+
 Report a vulnerability through the [security policy](../SECURITY.md). Never open a public issue for one.
 
 ## Privacy

@@ -25,8 +25,9 @@ class UpdateUserProfileInformation implements UpdatesUserProfileInformation
         Validator::make($input, [
             'name' => ['required', 'string', 'max:100'],
             'email' => ['required', 'string', 'email', 'max:254', Rule::unique('users')->ignore($user->id)],
-            // a borrowed session cannot move the account to another address without the password
-            'current_password' => $changingEmail && $user->has_password ? ['required', 'current_password'] : ['nullable'],
+            // a borrowed session cannot move the account to another address without the password. bail stops at the
+            // first failure. A list never reaches the password check, which only takes text
+            'current_password' => $changingEmail && $user->has_password ? ['bail', 'required', 'string', 'current_password'] : ['nullable'],
         ], [
             'current_password.required' => __('Enter your password to change your email address.'),
         ])->validateWithBag('updateProfileInformation');
