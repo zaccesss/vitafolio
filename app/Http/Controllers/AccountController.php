@@ -46,7 +46,7 @@ class AccountController extends Controller
     /** ends every other session; the password is checked so a borrowed device cannot do it */
     public function endOtherSessions(Request $request): RedirectResponse
     {
-        $request->validateWithBag('sessions', ['current_password' => ['required', 'current_password']]);
+        $request->validateWithBag('sessions', ['current_password' => ['bail', 'required', 'string', 'current_password']]);
         Auth::logoutOtherDevices($request->input('current_password'));
         DB::table('sessions')
             ->where('user_id', $request->user()->id)

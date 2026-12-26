@@ -206,6 +206,7 @@ npm run build               # front-end build
 
 ## Documentation
 
+- [Threat model](docs/threat-model.md): what is protected, who might attack it and the test behind each lock
 - [Documentation](docs/DOCUMENTATION.md): architecture, data model, security, configuration, deployment and operations
 - [Changelog](CHANGELOG.md), [roadmap](ROADMAP.md) and [accessibility](ACCESSIBILITY.md)
 - [Contributing](CONTRIBUTING.md), [security policy](SECURITY.md) and [support](SUPPORT.md)
