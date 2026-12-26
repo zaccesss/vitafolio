@@ -2,9 +2,9 @@
 
 namespace App\Http\Controllers;
 
+use App\Support\DatabaseOutage;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Support\Facades\Cache;
-use Illuminate\Support\Facades\DB;
 use Throwable;
 
 /**
@@ -13,21 +13,39 @@ use Throwable;
  */
 class DatabaseHealthController extends Controller
 {
+    private const KEY = 'health:database';
+
+    private const UP_SECONDS = 600;
+
+    private const DOWN_SECONDS = 60;
+
     public function __invoke(): JsonResponse
     {
-        // anyone can call this address, so a flood of requests must not become a flood of queries
-        // against the database's free allowance
-        $up = Cache::remember('health:database', 15, function (): int {
-            try {
-                DB::select('select 1');
-
-                return 1;
-            } catch (Throwable) {
-                return 0;
-            }
-        });
+        // anyone can call this address and a flood of requests must not become a flood of queries. a good
+        // answer is kept for ten minutes because each check also wakes a sleeping database, which spends the
+        // free allowance for as long as it stays awake
+        $up = Cache::get(self::KEY);
+        // a page that failed since then is newer news than a good answer
+        if ($up === null || ($up === 1 && DatabaseOutage::isRemembered())) {
+            $up = $this->ask();
+            Cache::put(self::KEY, $up, $up === 1 ? self::UP_SECONDS : self::DOWN_SECONDS);
+        }
 
         // the 503 is the signal; reporting every failed poll would flood the error tracker
-        return response()->json(['status' => $up ? 'up' : 'down'], $up ? 200 : 503, ['Cache-Control' => 'no-store']);
+        return response()->json(['status' => $up === 1 ? 'up' : 'down'], $up === 1 ? 200 : 503, ['Cache-Control' => 'no-store']);
+    }
+
+    private function ask(): int
+    {
+        try {
+            DatabaseOutage::ask();
+            DatabaseOutage::forget();
+
+            return 1;
+        } catch (Throwable $e) {
+            DatabaseOutage::remember($e);
+
+            return 0;
+        }
     }
 }

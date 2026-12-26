@@ -15,6 +15,7 @@ All notable changes are recorded here. The format follows Keep a Changelog with 
 - PHP packages moved past their published advisories: the Laravel framework to 13.48.0, Guzzle to 8.8.1, the Symfony components to 8.2.2, plus the PDF, passkey and certificate libraries.
 - The FrankenPHP base image moved to 1.14.2, which carries the fixes for the Go library it is built with.
 - `phpseclib` moved to 4.0.5, past the three advisories published on 21 December.
+- `nesbot/carbon` moved to 3.17.0, past the two advisories published on 26 December.
 - `league/commonmark` moved to 2.11.1, past the advisory published on 22 December. `es-toolkit` moved to 1.54.0 and `postcss-selector-parser` to 7.2.1, past theirs.
 
 ### Changed
@@ -23,6 +24,9 @@ All notable changes are recorded here. The format follows Keep a Changelog with 
 
 ### Fixed
 
+- A database that stops answering no longer holds up the whole site. A connection that fails after a long wait is no longer tried three more times, which had turned one request into a minute and made the host report the site as failed. The first page to fail is remembered for 2 minutes and the next ones show "Back shortly" at once. Pages that need no data keep working for new visitors.
+- `/up/db` now reads a stored row. A bare `select 1` was answered without touching storage. The check therefore said "up" on 26 December while every page that reads data failed. The start-up check and the nightly recovery ask the same question.
+- The site asks the database for less. A quiet database can then sleep and spend less of its free allowance: a first visit no longer looks up a session that cannot exist and a good `/up/db` answer is kept for 10 minutes instead of 15 seconds.
 - Changing a password, changing an email address and signing other devices out no longer end in a server error when the current password is sent as a list. Nothing could be changed this way: the request failed before the password was compared.
 - A job link with a number too long to be real answers "not found" where it used to end in a server error.
 - An address or a form that sends a list where one value belongs (`?token[]=x`) no longer ends in a server error. The support tickets, job search, CV editors, sign-in, sign-up and password reset now treat it as a missing value. No ticket could be read this way: the request failed before anything was shown.

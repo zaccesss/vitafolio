@@ -2,6 +2,7 @@
 
 namespace App\Console\Commands;
 
+use App\Support\DatabaseOutage;
 use Illuminate\Console\Attributes\Description;
 use Illuminate\Console\Attributes\Signature;
 use Illuminate\Console\Command;
@@ -10,7 +11,7 @@ use PDO;
 use Throwable;
 
 #[Signature('vitafolio:db-check {--timeout=5 : Seconds to wait for the connection}')]
-#[Description('Exit 0 when the database answers a trivial query, 1 when it cannot be reached')]
+#[Description('Exit 0 when the database can read a stored row, 1 when it cannot be reached')]
 class CheckDatabase extends Command
 {
     public function handle(): int
@@ -22,7 +23,8 @@ class CheckDatabase extends Command
         DB::purge($name);
 
         try {
-            DB::connection($name)->select('select 1');
+            DatabaseOutage::ask($name);
+            DatabaseOutage::forget();
         } catch (Throwable $e) {
             $this->error('The database cannot be reached: '.$e->getMessage());
 

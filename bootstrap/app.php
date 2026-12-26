@@ -1,5 +1,6 @@
 <?php
 
+use App\Exceptions\DatabaseUnavailable;
 use App\Http\Controllers\DatabaseHealthController;
 use App\Http\Middleware\EnsureAccountIsUsable;
 use App\Http\Middleware\GuestSessionOnDemand;
@@ -56,6 +57,8 @@ return Application::configure(basePath: dirname(__DIR__))
         $exceptions->shouldRenderJsonWhen(
             fn (Request $request) => $request->is('api/*') || $request->expectsJson(),
         );
+        // the failure that started an outage is reported; the pages turned away after it say nothing new
+        $exceptions->dontReport(DatabaseUnavailable::class);
         // an unreachable or exhausted database shows the maintenance page rather than a server error,
         // and is reported once every ten minutes instead of once per visit
         $exceptions->throttle(fn (Throwable $e) => DatabaseOutage::is($e) ? Limit::perMinutes(10, 1)->by('database-outage') : null);
@@ -63,7 +66,8 @@ return Application::configure(basePath: dirname(__DIR__))
             if (! DatabaseOutage::is($e)) {
                 return null;
             }
-            $headers = ['Retry-After' => '300', 'Cache-Control' => 'no-store'];
+            DatabaseOutage::remember($e);
+            $headers = ['Retry-After' => (string) DatabaseOutage::REMEMBER_SECONDS, 'Cache-Control' => 'no-store'];
 
             return $request->is('api/*') || $request->expectsJson()
                 ? response()->json(['message' => 'Service unavailable'], 503, $headers)
