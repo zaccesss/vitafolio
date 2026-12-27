@@ -24,7 +24,9 @@ All notable changes are recorded here. The format follows Keep a Changelog with 
 
 ### Fixed
 
-- A database that stops answering no longer holds up the whole site. A connection that fails after a long wait is no longer tried three more times, which had turned one request into a minute and made the host report the site as failed. The first page to fail is remembered for 2 minutes and the next ones show "Back shortly" at once. Pages that need no data keep working for new visitors.
+- A database that stops answering no longer holds up the whole site. A connection that stays silent is no longer waited on four times, which had turned one request into a minute and made the host report the site as failed. The first page to fail is remembered for 2 minutes and the next ones show "Back shortly" at once. Pages that need no data keep working for new visitors.
+- One stuck connection no longer turns a visitor away. A page now gives up on it after 7 seconds and opens a fresh one, where it used to wait 15 seconds and show "Back shortly" while the database was working.
+- A database that does not answer is no longer reported to the error tracker as a fault in the code. The uptime monitor sends that alert and the log keeps the reason.
 - `/up/db` now reads a stored row. A bare `select 1` was answered without touching storage. The check therefore said "up" on 26 December while every page that reads data failed. The start-up check and the nightly recovery ask the same question.
 - The site asks the database for less. A quiet database can then sleep and spend less of its free allowance: a first visit no longer looks up a session that cannot exist and a good `/up/db` answer is kept for 10 minutes instead of 15 seconds.
 - Changing a password, changing an email address and signing other devices out no longer end in a server error when the current password is sent as a list. Nothing could be changed this way: the request failed before the password was compared.

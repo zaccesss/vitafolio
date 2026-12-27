@@ -7,6 +7,7 @@ use Illuminate\Database\LostConnectionDetector;
 use Illuminate\Database\QueryException;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Log;
 use Throwable;
 
 /**
@@ -44,6 +45,10 @@ class DatabaseOutage
     public static function remember(Throwable $e): void
     {
         if (self::is($e) && ! self::raisedHere($e)) {
+            // one line per outage. the uptime monitor on /up/db sends the alert and the error tracker hears nothing
+            if (! self::isRemembered()) {
+                Log::warning('the database is not answering', ['reason' => ($e->getPrevious() ?? $e)->getMessage()]);
+            }
             Cache::put(self::KEY, true, self::REMEMBER_SECONDS);
         }
     }
