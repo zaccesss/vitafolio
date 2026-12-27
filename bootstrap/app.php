@@ -1,6 +1,5 @@
 <?php
 
-use App\Exceptions\DatabaseUnavailable;
 use App\Http\Controllers\DatabaseHealthController;
 use App\Http\Middleware\EnsureAccountIsUsable;
 use App\Http\Middleware\GuestSessionOnDemand;
@@ -11,7 +10,6 @@ use App\Http\Middleware\StatelessForCrawlers;
 use App\Http\Middleware\ThrottleAuthForms;
 use App\Http\Middleware\UseRealClientAddress;
 use App\Support\DatabaseOutage;
-use Illuminate\Cache\RateLimiting\Limit;
 use Illuminate\Foundation\Application;
 use Illuminate\Foundation\Configuration\Exceptions;
 use Illuminate\Foundation\Configuration\Middleware;
@@ -57,11 +55,10 @@ return Application::configure(basePath: dirname(__DIR__))
         $exceptions->shouldRenderJsonWhen(
             fn (Request $request) => $request->is('api/*') || $request->expectsJson(),
         );
-        // the failure that started an outage is reported; the pages turned away after it say nothing new
-        $exceptions->dontReport(DatabaseUnavailable::class);
-        // an unreachable or exhausted database shows the maintenance page rather than a server error,
-        // and is reported once every ten minutes instead of once per visit
-        $exceptions->throttle(fn (Throwable $e) => DatabaseOutage::is($e) ? Limit::perMinutes(10, 1)->by('database-outage') : null);
+        // an unreachable or exhausted database shows the maintenance page rather than a server error. it is not a
+        // fault in the code and the uptime monitor on /up/db already sends an alert. sentry is not told as well.
+        // the first failure is written to the log with its real reason
+        $exceptions->dontReportWhen(fn (Throwable $e) => DatabaseOutage::is($e));
         $exceptions->render(function (Throwable $e, Request $request) {
             if (! DatabaseOutage::is($e)) {
                 return null;

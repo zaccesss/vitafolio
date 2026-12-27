@@ -6,9 +6,14 @@ use App\Exceptions\DatabaseUnavailable;
 use App\Support\DatabaseOutage;
 use App\Support\FailFastMySqlConnector;
 use Illuminate\Database\QueryException;
+use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Exceptions;
+use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Route;
+use PDO;
 use PDOException;
+use ReflectionProperty;
 use RuntimeException;
 use Tests\TestCase;
 
@@ -113,6 +118,26 @@ class DatabaseOutageTest extends TestCase
         $this->assertCount(2, $sql);
     }
 
+    public function test_an_outage_is_logged_once_and_never_sent_to_the_error_tracker(): void
+    {
+        Exceptions::fake();
+        Log::spy();
+        Route::get('/outage-probe', fn () => throw $this->stalledError());
+        // the shape of the report on 27 december: the query error the framework wraps around a turned away page
+        Route::get('/turned-away', fn () => throw new QueryException('mysql', 'select 1', [], new DatabaseUnavailable('The database is not answering.')));
+        Route::get('/broken-probe', fn () => throw new QueryException('mysql', 'select x', [], new PDOException("Unknown column 'x'")));
+
+        $this->get('/outage-probe')->assertStatus(503);
+        $this->get('/outage-probe')->assertStatus(503);
+        $this->get('/turned-away')->assertStatus(503);
+        Exceptions::assertNothingReported();
+        Log::shouldHaveReceived('warning')->once();
+
+        // a real mistake in a query still arrives
+        $this->get('/broken-probe')->assertStatus(500);
+        Exceptions::assertReported(QueryException::class);
+    }
+
     /** a connector that fails after a set wait and counts how often it was asked to connect */
     private function connector(float $seconds): FailFastMySqlConnector
     {
@@ -132,7 +157,7 @@ class DatabaseOutageTest extends TestCase
         };
     }
 
-    public function test_a_connection_that_fails_slowly_is_tried_once_and_remembered(): void
+    public function test_two_silent_connections_are_remembered_as_an_outage(): void
     {
         $connector = $this->connector(FailFastMySqlConnector::SLOW_SECONDS + 0.05);
         try {
@@ -141,12 +166,66 @@ class DatabaseOutageTest extends TestCase
         } catch (PDOException) {
         }
 
-        $this->assertSame(1, $connector->tries);
+        $this->assertSame(2, $connector->tries);
         $this->assertTrue(DatabaseOutage::isRemembered());
 
         // the framework's own second go is turned away before it can wait again
         $this->expectException(DatabaseUnavailable::class);
         $connector->createConnection('mysql:host=example.test', [], []);
+    }
+
+    public function test_one_stuck_connection_is_replaced_by_a_fresh_one(): void
+    {
+        $connector = new class extends FailFastMySqlConnector
+        {
+            public int $tries = 0;
+
+            protected function createPdoConnection($dsn, $username, #[\SensitiveParameter] $password, $options)
+            {
+                if (++$this->tries === 1) {
+                    throw new PDOException('SQLSTATE[HY000] [2006] MySQL server has gone away');
+                }
+
+                return new PDO('sqlite::memory:');
+            }
+        };
+
+        $this->assertInstanceOf(PDO::class, $connector->createConnection('mysql:host=example.test', [], []));
+        $this->assertSame(2, $connector->tries);
+        $this->assertFalse(DatabaseOutage::isRemembered());
+    }
+
+    public function test_a_page_waits_less_for_a_reply_than_a_long_job_and_the_limit_is_put_back(): void
+    {
+        $connector = new class extends FailFastMySqlConnector
+        {
+            public string|false $limit = false;
+
+            protected function createPdoConnection($dsn, $username, #[\SensitiveParameter] $password, $options)
+            {
+                $this->limit = ini_get('mysqlnd.net_read_timeout');
+
+                return new PDO('sqlite::memory:');
+            }
+        };
+        $usual = ini_get('mysqlnd.net_read_timeout');
+        if ($usual === false) {
+            $this->markTestSkipped('this php has no mysql driver');
+        }
+        $console = new ReflectionProperty($this->app, 'isRunningInConsole');
+
+        // tests run in the console. a page is played by switching that answer off
+        $connector->createConnection('mysql:host=example.test', [], []);
+        $this->assertSame($usual, $connector->limit);
+
+        $console->setValue($this->app, false);
+        foreach (['/jobs' => (string) FailFastMySqlConnector::PAGE_REPLY_SECONDS, '/cron' => $usual, '/jobs/feed' => $usual] as $path => $limit) {
+            $this->app->instance('request', Request::create($path));
+            $connector->createConnection('mysql:host=example.test', [], []);
+            $this->assertSame($limit, $connector->limit, $path);
+            $this->assertSame($usual, ini_get('mysqlnd.net_read_timeout'));
+        }
+        $console->setValue($this->app, true);
     }
 
     public function test_a_connection_that_drops_at_once_is_still_tried_again(): void
