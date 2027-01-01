@@ -4,7 +4,7 @@
 
 # front-end assets
 # pinned by digest, so a rebuild always uses the same release; dependabot moves the tag and the digest together
-FROM node:26.14.0-alpine@sha256:454d0b047f8c94058fee4e5c4c05c6ff84eb61989321c334cbb6f343f295a9eb AS assets
+FROM node:26.15.1-alpine@sha256:5f34ae846dc28d3666d2929d94301a3cf79ca946c36f467525ee869dfb171e33 AS assets
 WORKDIR /app
 COPY package.json package-lock.json .npmrc ./
 RUN npm ci --no-audit --no-fund
@@ -28,7 +28,7 @@ COPY scripts/fetch-pdf-fonts.sh /src/scripts/fetch-pdf-fonts.sh
 RUN mkdir -p /src/resources/pdf/fonts && sh /src/scripts/fetch-pdf-fonts.sh
 
 # php with the extensions the app needs, shared by the dependency stage and the final image
-FROM dunglas/frankenphp:1.14.2-php8.4-alpine@sha256:29aa5c7bf7ec50428879719233e382ddacaaaa20fb68893e7350b265a7548987 AS base
+FROM dunglas/frankenphp:1.14.3-php8.4-alpine@sha256:45a172ce53969810c6812369ccfe22b9a8d5a1b82edee8e8d7eb09b5f523eeaf AS base
 RUN install-php-extensions gd pdo_mysql zip intl bcmath opcache
 
 FROM base AS vendor
